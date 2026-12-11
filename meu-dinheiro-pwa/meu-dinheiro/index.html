@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu dinheiro</title>
+<meta name="description" content="Controle financeiro pessoal: limites do mês, faturas dos cartões, caixa e lançamentos. Os dados ficam só no seu aparelho.">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Meu dinheiro">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="md">
+  <div class="topo">
+    <div>
+      <h1 id="titulo">Meu dinheiro</h1>
+      <p class="mes" id="rotulo-mes">—</p>
+    </div>
+    <button type="button" class="btn primary btn-novo">+ Lançar gasto</button>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Seções">
+    <button type="button" role="tab" data-aba="hoje" aria-selected="true">Hoje</button>
+    <button type="button" role="tab" data-aba="cartoes" aria-selected="false">Cartões</button>
+    <button type="button" role="tab" data-aba="lancamentos" aria-selected="false">Lançamentos</button>
+    <button type="button" role="tab" data-aba="analise" aria-selected="false">Análise</button>
+    <button type="button" role="tab" data-aba="ajustes" aria-selected="false">Ajustes</button>
+  </nav>
+
+  <!-- ============ HOJE ============ -->
+  <section class="aba" id="hoje">
+    <div class="card" id="card-boasvindas" hidden>
+      <h2>Bem-vindo</h2>
+      <p class="sub">Tudo o que você lança aqui fica guardado só neste aparelho. Para começar, abra <b>Ajustes</b> e cadastre o saldo da conta, seus cartões e os limites do mês. Se você já usa a planilha, dá para importar a aba Lançamentos em CSV.</p>
+      <div class="actions" style="margin-top:12px">
+        <button type="button" class="btn primary" data-ir="ajustes">Abrir Ajustes</button>
+        <button type="button" class="btn" id="btn-exemplo">Ver com dados de exemplo</button>
+      </div>
+    </div>
+    <div class="duo">
+      <div class="card" id="card-disponivel">
+        <div class="lbl">Ainda posso gastar este mês</div>
+        <div class="big" id="v-disp">—</div>
+        <div class="bar"><i id="bar-disp"></i></div>
+        <div class="sub">Gastei <b id="v-gasto-mes">—</b> de <b id="v-teto-mes">—</b> · cerca de <b id="v-semana-livre">—</b> por semana até o fim do mês.</div>
+      </div>
+      <div class="card" id="card-saldo">
+        <div class="lbl">Na conta hoje (previsto)</div>
+        <div class="big" id="v-saldo">—</div>
+        <div class="sub" id="v-proximo"></div>
+      </div>
+    </div>
+
+    <div class="duo">
+      <div class="card" id="card-lembretes">
+        <h2>Lembretes</h2>
+        <div id="lembretes"></div>
+      </div>
+      <div class="card" id="card-metas">
+        <h2>Metas do mês</h2>
+        <div class="lbl">Já guardei este mês</div>
+        <div class="mid" id="v-meta-feito">—</div>
+        <div class="bar"><i id="bar-meta"></i></div>
+        <div class="sub" id="v-meta-sub"></div>
+        <div class="lbl" style="margin-top:16px">Limites do dia a dia</div>
+        <div id="tetos-hoje"></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-caixa">
+      <h2 id="caixa-titulo">Caixa do mês</h2>
+      <div class="sub">Quanto fica na conta em cada dia, com tudo o que está lançado e a previsão dos gastos do dia a dia que ainda cabem nos limites, na data em que a fatura do cartão principal vence. A partir do dia 25 o período vai até o fim do mês seguinte.</div>
+      <div class="chart small" id="grafico-caixa"></div>
+      <div class="lbl" style="margin-top:12px">Toque em uma semana para ver os gastos e o que entra e sai.</div>
+      <div id="caixa"></div>
+    </div>
+
+    <div class="duo">
+      <div class="card" id="card-proximos">
+        <h2>Próximos pagamentos</h2>
+        <div id="proximos"></div>
+      </div>
+      <div class="card" id="card-semana">
+        <h2>Esta semana</h2>
+        <div class="lbl">Gasto do dia a dia de segunda a domingo</div>
+        <div class="mid" id="v-semana">—</div>
+        <div class="lbl" style="margin-top:12px">Últimos lançamentos</div>
+        <div id="ultimos"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CARTÕES ============ -->
+  <section class="aba" id="cartoes" hidden>
+    <p class="sub" style="margin-top:0">O número grande é a sua parte da próxima fatura, sem as compras de outras pessoas. Na hora de pagar, abra "Conferir fatura" e marque cada compra que bate com a fatura do banco.</p>
+    <p class="msg" id="conf-status"></p>
+    <div class="grid-cc" id="lista-cartoes"></div>
+  </section>
+
+  <!-- ============ LANÇAMENTOS ============ -->
+  <section class="aba" id="lancamentos" hidden>
+    <div class="card" id="card-lancamentos">
+      <div class="head">
+        <h2>Lançamentos</h2>
+        <button type="button" class="btn primary btn-novo">+ Novo</button>
+      </div>
+      <form id="form-lanc" class="form" hidden>
+        <div class="ftitle"><span id="t-novo">Novo lançamento</span><span id="t-editar" hidden>Editar lançamento</span></div>
+        <label>Valor (R$)<input name="valor" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+        <label>Descrição<input name="descricao" type="text" maxlength="80" required placeholder="ex.: Gasolina"></label>
+        <div class="two">
+          <label>Data<input name="data" type="date" required></label>
+          <label>Forma de pagamento<select name="forma"></select></label>
+        </div>
+        <div class="two">
+          <label>Categoria<select name="categoria"></select></label>
+          <label>Tipo<select name="tipo">
+            <option>Variável</option><option>Fixo</option><option>Parcela</option><option>Entrada</option><option>Recebimento</option><option>Investimento</option>
+          </select></label>
+        </div>
+        <div class="two">
+          <label>De quem<select name="quem"></select></label>
+          <label>Situação<select name="situacao"><option>Realizado</option><option>Previsto</option></select></label>
+        </div>
+        <div class="two">
+          <label>Vencimento<input name="venc" type="date"><span class="d" id="venc-auto">vazio = automático</span></label>
+          <label id="lbl-repetir">Repetir<select name="repetir">
+            <option value="1">Não repetir</option>
+            <option value="2">2 meses</option><option value="3">3 meses</option><option value="4">4 meses</option><option value="5">5 meses</option><option value="6">6 meses</option>
+            <option value="10">10 meses</option><option value="12">12 meses</option><option value="18">18 meses</option><option value="24">24 meses</option>
+          </select></label>
+        </div>
+        <label>Observação<input name="obs" type="text" maxlength="120"></label>
+        <div class="actions">
+          <button type="submit" class="btn primary" id="btn-salvar">Salvar</button>
+          <button type="button" class="btn" id="btn-cancelar">Cancelar</button>
+          <button type="button" class="btn danger" id="btn-excluir" hidden>Excluir</button>
+        </div>
+        <div class="actions" id="confirma-exclusao" hidden>
+          <button type="button" class="btn danger" id="btn-confirmar">Confirmar exclusão</button>
+          <button type="button" class="btn danger" id="btn-confirmar-serie" hidden>Excluir esta e as seguintes</button>
+        </div>
+      </form>
+      <p class="msg" id="form-status"></p>
+      <div class="filters">
+        <label>Mês do pagamento<select id="f-mes"></select></label>
+        <label>Forma<select id="f-forma"></select></label>
+        <label>Buscar<input id="f-busca" type="search" placeholder="descrição ou categoria"></label>
+      </div>
+      <div id="lanc-lista"></div>
+    </div>
+    <p class="hint">Com "Repetir", o lançamento entra em cada mês seguinte (fixos e parcelas). Em compras parceladas, use o valor de cada parcela.</p>
+  </section>
+
+  <!-- ============ ANÁLISE ============ -->
+  <section class="aba" id="analise" hidden>
+    <div class="card" id="card-tetos">
+      <h2>Limites por categoria este mês</h2>
+      <div id="tetos"></div>
+    </div>
+    <div class="card" id="card-onde">
+      <div class="head">
+        <h2>Para onde vai o dinheiro</h2>
+        <div class="seg" id="seg-periodo" role="group" aria-label="Período">
+          <button type="button" data-periodo="mes" aria-pressed="true">Este mês</button>
+          <button type="button" data-periodo="ano" aria-pressed="false" id="seg-ano">Este ano</button>
+        </div>
+      </div>
+      <div class="lbl">Por tipo de gasto</div>
+      <div id="onde-classe"></div>
+      <div class="lbl" style="margin-top:16px">Por categoria</div>
+      <div id="onde-cat"></div>
+      <div class="hint">A parte clara de cada barra é o que ainda cabe no limite do dia a dia (previsto, não gasto).</div>
+    </div>
+    <div class="card" id="card-ano">
+      <div class="head">
+        <h2 id="ano-titulo">Como fecha o ano</h2>
+        <div class="seg" role="group" aria-label="Ano"><button type="button" id="ano-menos" aria-label="Ano anterior">‹</button><button type="button" id="ano-mais" aria-label="Próximo ano">›</button></div>
+      </div>
+      <div class="sub">Sobra ou falta prevista em cada mês, com os limites gastos por inteiro. Saldo no fim do ano: <b id="v-fim-ano">—</b>.</div>
+      <div class="chart" id="grafico-ano"></div>
+    </div>
+    <div class="card" id="card-receber">
+      <h2>Quem me deve</h2>
+      <div id="receber"></div>
+    </div>
+  </section>
+
+  <!-- ============ AJUSTES ============ -->
+  <section class="aba" id="ajustes" hidden>
+    <div class="card" id="card-instalar">
+      <h2>Instalar no celular</h2>
+      <p class="sub" id="instalar-texto">No Android (Chrome): menu ⋮ → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. No iPhone (Safari): botão Compartilhar → <b>Adicionar à Tela de Início</b>.</p>
+      <button type="button" class="btn primary" id="btn-instalar" hidden>Instalar agora</button>
+    </div>
+
+    <div class="card">
+      <h2>Conta e metas</h2>
+      <div class="form plain">
+        <div class="two">
+          <label>Saldo na conta (R$)<input id="a-saldo" type="number" inputmode="decimal" step="0.01"></label>
+          <label>Nesta data<input id="a-saldo-data" type="date"></label>
+        </div>
+        <p class="d">O caixa parte deste saldo e soma tudo o que entra e sai a partir desta data.</p>
+        <label>Meta de guardar por mês (R$)<input id="a-meta" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="head"><h2>Cartões de crédito</h2><button type="button" class="btn" id="btn-add-cartao">+ Cartão</button></div>
+      <p class="d" style="margin-top:0">Compras feitas antes do dia de fechamento entram na fatura do mês; a partir dele, na do mês seguinte. O primeiro da lista é o cartão principal (onde entra a previsão do dia a dia).</p>
+      <div id="a-cartoes"></div>
+    </div>
+
+    <div class="card">
+      <div class="head"><h2>Limites do dia a dia</h2><button type="button" class="btn" id="btn-add-limite">+ Limite</button></div>
+      <p class="d" style="margin-top:0">Quanto você se permite gastar por mês em cada categoria (gastos do tipo Variável).</p>
+      <div id="a-limites"></div>
+    </div>
+
+    <div class="card">
+      <h2>Listas</h2>
+      <div class="form plain">
+        <label>Categorias (uma por linha)<textarea id="a-categorias" rows="6"></textarea></label>
+        <label>Outras formas de pagamento, sem ser cartão (uma por linha)<textarea id="a-formas" rows="3"></textarea></label>
+        <label>Pessoas que usam seus cartões (uma por linha; "Eu" já está incluído)<textarea id="a-pessoas" rows="3"></textarea></label>
+        <div class="actions"><button type="button" class="btn primary" id="btn-salvar-listas">Salvar listas</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Backup e importação</h2>
+      <p class="sub" style="margin-top:0">Os dados ficam só neste aparelho e neste navegador. Faça um backup de vez em quando para não perder nada se trocar de celular.</p>
+      <div class="actions" style="margin:12px 0">
+        <button type="button" class="btn primary" id="btn-exportar">Baixar backup</button>
+        <label class="btn file">Restaurar backup<input type="file" id="in-backup" accept=".json,application/json" hidden></label>
+      </div>
+      <p class="d">Importar da planilha: no Google Planilhas, abra a aba Lançamentos e use Arquivo → Fazer download → Valores separados por vírgula (.csv). Depois escolha o arquivo aqui.</p>
+      <div class="actions" style="margin:8px 0 12px">
+        <label class="btn file">Importar CSV de lançamentos<input type="file" id="in-csv" accept=".csv,text/csv,text/plain" hidden></label>
+      </div>
+      <p class="msg" id="backup-status"></p>
+      <details class="perigo">
+        <summary>Apagar dados</summary>
+        <p class="d">Apaga todos os lançamentos e ajustes deste aparelho. Baixe um backup antes.</p>
+        <button type="button" class="btn danger" id="btn-apagar">Apagar tudo</button>
+        <button type="button" class="btn danger" id="btn-apagar-ok" hidden>Sim, apagar tudo</button>
+      </details>
+    </div>
+    <p class="hint" id="versao"></p>
+  </section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
